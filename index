@@ -1,0 +1,644 @@
+<!doctype html>
+<html lang="en" class="h-full">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BCA IT Quiz Master</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="/_sdk/element_sdk.js"></script>
+  <script src="/_sdk/data_sdk.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; font-family: 'Outfit', sans-serif; }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(18px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateX(-24px); }
+      to { opacity: 1; transform: translateX(0); }
+    }
+    @keyframes pulse-glow {
+      0%, 100% { box-shadow: 0 0 20px rgba(0,0,0,0.1); }
+      50% { box-shadow: 0 0 35px rgba(0,0,0,0.18); }
+    }
+    @keyframes countUp {
+      from { transform: scale(0.5); opacity: 0; }
+      to { transform: scale(1); opacity: 1; }
+    }
+    .anim-fade { animation: fadeIn 0.5s ease forwards; }
+    .anim-slide { animation: slideIn 0.4s ease forwards; }
+    .anim-pulse { animation: pulse-glow 2.5s ease-in-out infinite; }
+    .anim-count { animation: countUp 0.4s ease forwards; }
+
+    .quiz-option {
+      transition: all 0.2s ease;
+      cursor: pointer;
+      position: relative;
+      overflow: hidden;
+    }
+    .quiz-option:hover:not(.selected):not(.correct-answer):not(.wrong-answer) {
+      transform: translateX(6px);
+    }
+    .quiz-option.selected { border-width: 2px; }
+    .quiz-option.correct-answer { border-color: #22c55e !important; background: rgba(34,197,94,0.12) !important; }
+    .quiz-option.wrong-answer { border-color: #ef4444 !important; background: rgba(239,68,68,0.12) !important; }
+
+    .progress-fill { transition: width 0.6s cubic-bezier(0.4, 0, 0.2, 1); }
+
+    .level-card {
+      transition: all 0.3s ease;
+      cursor: pointer;
+    }
+    .level-card:hover {
+      transform: translateY(-4px);
+    }
+
+    .toast-msg {
+      position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%);
+      padding: 12px 24px; border-radius: 12px; z-index: 1000;
+      font-weight: 500; animation: fadeIn 0.3s ease forwards;
+      pointer-events: none;
+    }
+
+    .mono { font-family: 'JetBrains Mono', monospace; }
+
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(0,0,0,0.15); border-radius: 3px; }
+  </style>
+  <style>body { box-sizing: border-box; }</style>
+ </head>
+ <body class="h-full">
+  <div id="app" class="h-full w-full overflow-auto" style="background: #0f1729;"><!-- HOME SCREEN -->
+   <div id="home-screen" class="min-h-full w-full flex flex-col"><!-- Hero -->
+    <header class="w-full px-6 pt-10 pb-8 text-center anim-fade" style="background: linear-gradient(165deg, #162040 0%, #0f1729 50%, #1a1040 100%);">
+     <div class="max-w-2xl mx-auto">
+      <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-xs font-medium mb-5 mono" style="background: rgba(99,182,255,0.12); color: #63b6ff;"><span>⚡</span> BCA Students • IT Domain
+      </div>
+      <h1 id="site-title" class="text-4xl md:text-5xl font-extrabold mb-4 leading-tight" style="color: #e8edf5;">IT Quiz Master</h1>
+      <p id="tagline" class="text-lg md:text-xl font-light max-w-lg mx-auto" style="color: #8b99b3;">Test your knowledge from fundamentals to advanced concepts</p>
+     </div>
+    </header><!-- Stats Bar -->
+    <div id="stats-bar" class="w-full px-6 py-4" style="background: rgba(255,255,255,0.03); border-top: 1px solid rgba(255,255,255,0.06); border-bottom: 1px solid rgba(255,255,255,0.06);">
+     <div class="max-w-3xl mx-auto flex justify-center gap-8 text-center">
+      <div>
+       <div id="stat-quizzes" class="text-2xl font-bold mono" style="color: #63b6ff;">
+        0
+       </div>
+       <div class="text-xs mt-0.5" style="color: #6b7a94;">
+        Quizzes Taken
+       </div>
+      </div>
+      <div style="width: 1px; background: rgba(255,255,255,0.08);"></div>
+      <div>
+       <div id="stat-avg" class="text-2xl font-bold mono" style="color: #a78bfa;">
+        0%
+       </div>
+       <div class="text-xs mt-0.5" style="color: #6b7a94;">
+        Avg Score
+       </div>
+      </div>
+      <div style="width: 1px; background: rgba(255,255,255,0.08);"></div>
+      <div>
+       <div id="stat-best" class="text-2xl font-bold mono" style="color: #34d399;">
+        0%
+       </div>
+       <div class="text-xs mt-0.5" style="color: #6b7a94;">
+        Best Score
+       </div>
+      </div>
+     </div>
+    </div><!-- Level Selection -->
+    <main class="flex-1 w-full px-6 py-8">
+     <div class="max-w-3xl mx-auto">
+      <h2 class="text-sm font-semibold uppercase tracking-widest mb-6" style="color: #6b7a94;">Choose Difficulty Level</h2>
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4" id="level-grid">
+       <div class="level-card rounded-2xl p-6 anim-fade" style="animation-delay:0.1s; background: linear-gradient(135deg, #132a4a 0%, #0f1f38 100%); border: 1px solid rgba(99,182,255,0.15);" onclick="startQuiz('basic')">
+        <div class="text-3xl mb-3">
+         🟢
+        </div>
+        <h3 class="text-lg font-bold mb-1" style="color: #e8edf5;">Basic</h3>
+        <p class="text-sm mb-3" style="color: #7a8ba5;">Fundamentals of IT, Computer Basics, Number Systems</p>
+        <div class="flex items-center gap-2">
+         <div class="h-1.5 flex-1 rounded-full" style="background: rgba(99,182,255,0.15);">
+          <div class="h-full rounded-full" style="width:33%; background: #22c55e;"></div>
+         </div><span class="text-xs mono" style="color: #6b7a94;">10 Qs</span>
+        </div>
+       </div>
+       <div class="level-card rounded-2xl p-6 anim-fade" style="animation-delay:0.25s; background: linear-gradient(135deg, #2a1a4a 0%, #1a1040 100%); border: 1px solid rgba(167,139,250,0.2);" onclick="startQuiz('intermediate')">
+        <div class="text-3xl mb-3">
+         🟡
+        </div>
+        <h3 class="text-lg font-bold mb-1" style="color: #e8edf5;">Intermediate</h3>
+        <p class="text-sm mb-3" style="color: #7a8ba5;">DBMS, Networking, OS Concepts, Data Structures</p>
+        <div class="flex items-center gap-2">
+         <div class="h-1.5 flex-1 rounded-full" style="background: rgba(167,139,250,0.15);">
+          <div class="h-full rounded-full" style="width:66%; background: #eab308;"></div>
+         </div><span class="text-xs mono" style="color: #6b7a94;">10 Qs</span>
+        </div>
+       </div>
+       <div class="level-card rounded-2xl p-6 anim-fade" style="animation-delay:0.4s; background: linear-gradient(135deg, #3a1020 0%, #2a0a1a 100%); border: 1px solid rgba(251,113,133,0.2);" onclick="startQuiz('advanced')">
+        <div class="text-3xl mb-3">
+         🔴
+        </div>
+        <h3 class="text-lg font-bold mb-1" style="color: #e8edf5;">Advanced</h3>
+        <p class="text-sm mb-3" style="color: #7a8ba5;">Algorithms, Cloud, Security, Software Engineering</p>
+        <div class="flex items-center gap-2">
+         <div class="h-1.5 flex-1 rounded-full" style="background: rgba(251,113,133,0.15);">
+          <div class="h-full rounded-full" style="width:100%; background: #ef4444;"></div>
+         </div><span class="text-xs mono" style="color: #6b7a94;">10 Qs</span>
+        </div>
+       </div>
+      </div><!-- Recent History -->
+      <div id="history-section" class="mt-10 hidden">
+       <h2 class="text-sm font-semibold uppercase tracking-widest mb-4" style="color: #6b7a94;">Recent Attempts</h2>
+       <div id="history-list" class="space-y-2"></div>
+      </div>
+     </div>
+    </main>
+   </div><!-- QUIZ SCREEN -->
+   <div id="quiz-screen" class="min-h-full w-full flex-col hidden" style="background: #0f1729;">
+    <div class="w-full px-6 py-5" style="border-bottom: 1px solid rgba(255,255,255,0.06);">
+     <div class="max-w-2xl mx-auto flex items-center justify-between"><button onclick="goHome()" class="flex items-center gap-2 text-sm font-medium" style="color: #6b7a94;"> ← Back </button>
+      <div id="quiz-level-badge" class="px-3 py-1 rounded-full text-xs font-semibold mono"></div>
+      <div id="quiz-counter" class="text-sm font-medium mono" style="color: #8b99b3;"></div>
+     </div>
+    </div>
+    <div class="w-full px-6 pt-2">
+     <div class="max-w-2xl mx-auto">
+      <div class="h-2 rounded-full" style="background: rgba(255,255,255,0.06);">
+       <div id="quiz-progress" class="h-full rounded-full progress-fill" style="background: #63b6ff; width: 0%;"></div>
+      </div>
+     </div>
+    </div>
+    <div class="flex-1 w-full px-6 py-8">
+     <div class="max-w-2xl mx-auto">
+      <div id="question-card" class="rounded-2xl p-6 md:p-8 anim-pulse" style="background: linear-gradient(145deg, rgba(255,255,255,0.05) 0%, rgba(255,255,255,0.02) 100%); border: 1px solid rgba(255,255,255,0.08);">
+       <div id="question-topic" class="text-xs font-medium uppercase tracking-wider mb-3 mono" style="color: #63b6ff;"></div>
+       <h2 id="question-text" class="text-xl md:text-2xl font-bold mb-8 leading-relaxed" style="color: #e8edf5;"></h2>
+       <div id="options-container" class="space-y-3"></div>
+      </div>
+      <div class="flex justify-end mt-6"><button id="next-btn" onclick="nextQuestion()" class="px-8 py-3 rounded-xl font-semibold text-sm transition-all hidden" style="background: #63b6ff; color: #0f1729;"> Next Question → </button>
+      </div>
+     </div>
+    </div>
+   </div><!-- RESULT SCREEN -->
+   <div id="result-screen" class="min-h-full w-full flex-col items-center justify-center hidden" style="background: #0f1729;">
+    <div class="w-full px-6 py-12 flex-1 flex items-center justify-center">
+     <div class="max-w-md w-full text-center">
+      <div id="result-emoji" class="text-6xl mb-4 anim-count"></div>
+      <h2 id="result-title" class="text-3xl font-extrabold mb-2" style="color: #e8edf5;"></h2>
+      <p id="result-subtitle" class="text-lg mb-8" style="color: #8b99b3;"></p>
+      <div class="rounded-2xl p-6 mb-8" style="background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08);">
+       <div id="result-score" class="text-5xl font-extrabold mb-1 mono anim-count" style="color: #63b6ff;"></div>
+       <div class="text-sm" style="color: #6b7a94;">
+        Score
+       </div>
+       <div class="flex justify-center gap-8 mt-5">
+        <div>
+         <div id="result-correct" class="text-xl font-bold mono" style="color: #22c55e;"></div>
+         <div class="text-xs" style="color: #6b7a94;">
+          Correct
+         </div>
+        </div>
+        <div>
+         <div id="result-wrong" class="text-xl font-bold mono" style="color: #ef4444;"></div>
+         <div class="text-xs" style="color: #6b7a94;">
+          Wrong
+         </div>
+        </div>
+       </div>
+      </div>
+      <div class="space-y-3"><button onclick="retryQuiz()" id="start-btn-result" class="w-full py-3.5 rounded-xl font-semibold text-sm transition-all" style="background: #63b6ff; color: #0f1729;"> Retry This Level </button> <button onclick="goHome()" class="w-full py-3.5 rounded-xl font-semibold text-sm transition-all" style="background: rgba(255,255,255,0.06); color: #8b99b3; border: 1px solid rgba(255,255,255,0.1);"> Choose Another Level </button>
+      </div>
+     </div>
+    </div>
+   </div>
+  </div>
+  <script>
+// ============ QUIZ DATA ============
+const quizData = {
+  basic: [
+    { topic: "Computer Basics", q: "What does CPU stand for?", options: ["Central Processing Unit", "Central Program Utility", "Computer Personal Unit", "Central Peripheral Unit"], answer: 0 },
+    { topic: "Number Systems", q: "What is the binary equivalent of decimal number 10?", options: ["1010", "1100", "1001", "1110"], answer: 0 },
+    { topic: "Computer Basics", q: "Which device is used for permanent storage?", options: ["RAM", "Hard Disk", "Cache", "Register"], answer: 1 },
+    { topic: "Programming", q: "Who is known as the father of computers?", options: ["Alan Turing", "Charles Babbage", "John von Neumann", "Dennis Ritchie"], answer: 1 },
+    { topic: "Software", q: "Which of these is an operating system?", options: ["Oracle", "Linux", "MySQL", "Apache"], answer: 1 },
+    { topic: "Networking", q: "What does LAN stand for?", options: ["Large Area Network", "Local Access Network", "Local Area Network", "Linked Area Network"], answer: 2 },
+    { topic: "Data Representation", q: "How many bits are in one byte?", options: ["4", "8", "16", "32"], answer: 1 },
+    { topic: "Programming", q: "Which language is known as the mother of all languages?", options: ["C", "FORTRAN", "Assembly", "COBOL"], answer: 0 },
+    { topic: "Internet", q: "What does HTML stand for?", options: ["Hyper Text Markup Language", "High Tech Modern Language", "Hyper Transfer Markup Language", "Home Tool Markup Language"], answer: 0 },
+    { topic: "Computer Basics", q: "Which memory is volatile?", options: ["ROM", "Hard Disk", "RAM", "SSD"], answer: 2 }
+  ],
+  intermediate: [
+    { topic: "DBMS", q: "Which normal form eliminates transitive dependency?", options: ["1NF", "2NF", "3NF", "BCNF"], answer: 2 },
+    { topic: "Networking", q: "Which layer of the OSI model handles routing?", options: ["Data Link", "Network", "Transport", "Session"], answer: 1 },
+    { topic: "Operating Systems", q: "What is a deadlock in OS?", options: ["CPU overheating", "Circular wait for resources", "Memory overflow", "Disk failure"], answer: 1 },
+    { topic: "Data Structures", q: "What is the time complexity of binary search?", options: ["O(n)", "O(n²)", "O(log n)", "O(1)"], answer: 2 },
+    { topic: "DBMS", q: "Which SQL command is used to remove a table?", options: ["DELETE", "REMOVE", "DROP", "TRUNCATE"], answer: 2 },
+    { topic: "OOP", q: "Which OOP concept binds data and functions together?", options: ["Inheritance", "Polymorphism", "Encapsulation", "Abstraction"], answer: 2 },
+    { topic: "Data Structures", q: "Which data structure uses FIFO principle?", options: ["Stack", "Queue", "Array", "Tree"], answer: 1 },
+    { topic: "Networking", q: "What is the default port for HTTP?", options: ["21", "443", "80", "8080"], answer: 2 },
+    { topic: "Operating Systems", q: "Which scheduling algorithm can cause starvation?", options: ["FCFS", "Round Robin", "SJF", "LJF"], answer: 2 },
+    { topic: "Web Tech", q: "What does CSS stand for?", options: ["Computer Style Sheets", "Cascading Style Sheets", "Creative Style System", "Colorful Style Sheets"], answer: 1 }
+  ],
+  advanced: [
+    { topic: "Algorithms", q: "What is the worst-case complexity of QuickSort?", options: ["O(n log n)", "O(n²)", "O(n)", "O(log n)"], answer: 1 },
+    { topic: "Cloud Computing", q: "Which service model provides virtual machines on demand?", options: ["SaaS", "PaaS", "IaaS", "FaaS"], answer: 2 },
+    { topic: "Security", q: "Which algorithm is used for asymmetric encryption?", options: ["AES", "DES", "RSA", "Blowfish"], answer: 2 },
+    { topic: "Software Eng.", q: "What does SOLID's 'S' stand for?", options: ["Secure Principle", "Single Responsibility", "Simple Design", "Structured Programming"], answer: 1 },
+    { topic: "Algorithms", q: "Which technique does Dijkstra's algorithm use?", options: ["Dynamic Programming", "Divide & Conquer", "Greedy Approach", "Backtracking"], answer: 2 },
+    { topic: "DBMS", q: "What is the ACID property 'I' in transactions?", options: ["Integrity", "Isolation", "Identification", "Implementation"], answer: 1 },
+    { topic: "Compiler Design", q: "Which phase converts tokens to parse tree?", options: ["Lexical Analysis", "Syntax Analysis", "Semantic Analysis", "Code Generation"], answer: 1 },
+    { topic: "Networking", q: "Which protocol provides reliable, ordered delivery?", options: ["UDP", "TCP", "ICMP", "ARP"], answer: 1 },
+    { topic: "AI/ML", q: "Which algorithm is a supervised learning classifier?", options: ["K-Means", "Apriori", "Decision Tree", "DBSCAN"], answer: 2 },
+    { topic: "Security", q: "What type of attack exploits SQL syntax in user input?", options: ["XSS", "CSRF", "SQL Injection", "DDoS"], answer: 2 }
+  ]
+};
+
+// ============ STATE ============
+let currentLevel = '';
+let currentQuestionIndex = 0;
+let score = 0;
+let answered = false;
+let quizHistory = [];
+let shuffledQuestions = [];
+
+// ============ DEFAULT CONFIG ============
+const defaultConfig = {
+  site_title: "IT Quiz Master",
+  tagline: "Test your knowledge from fundamentals to advanced concepts",
+  start_button_text: "Retry This Level",
+  background_color: "#0f1729",
+  surface_color: "#162040",
+  text_color: "#e8edf5",
+  accent_color: "#63b6ff",
+  secondary_accent_color: "#a78bfa",
+  font_family: "Outfit",
+  font_size: 16
+};
+
+// ============ SCREENS ============
+function showScreen(id) {
+  ['home-screen', 'quiz-screen', 'result-screen'].forEach(s => {
+    const el = document.getElementById(s);
+    if (s === id) {
+      el.classList.remove('hidden');
+      el.classList.add('flex');
+    } else {
+      el.classList.add('hidden');
+      el.classList.remove('flex');
+    }
+  });
+  document.getElementById('app').scrollTop = 0;
+}
+
+// ============ QUIZ LOGIC ============
+function shuffleArray(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function startQuiz(level) {
+  currentLevel = level;
+  currentQuestionIndex = 0;
+  score = 0;
+  answered = false;
+  shuffledQuestions = shuffleArray(quizData[level]);
+  showScreen('quiz-screen');
+  renderQuestion();
+  updateLevelBadge();
+}
+
+function retryQuiz() {
+  startQuiz(currentLevel);
+}
+
+function updateLevelBadge() {
+  const badge = document.getElementById('quiz-level-badge');
+  const colors = { basic: '#22c55e', intermediate: '#eab308', advanced: '#ef4444' };
+  badge.textContent = currentLevel.charAt(0).toUpperCase() + currentLevel.slice(1);
+  badge.style.color = colors[currentLevel];
+  badge.style.background = colors[currentLevel] + '18';
+  badge.style.border = `1px solid ${colors[currentLevel]}33`;
+}
+
+function renderQuestion() {
+  const q = shuffledQuestions[currentQuestionIndex];
+  const total = shuffledQuestions.length;
+
+  document.getElementById('quiz-counter').textContent = `${currentQuestionIndex + 1} / ${total}`;
+  document.getElementById('quiz-progress').style.width = `${((currentQuestionIndex) / total) * 100}%`;
+  document.getElementById('question-topic').textContent = q.topic;
+  document.getElementById('question-text').textContent = q.q;
+  document.getElementById('next-btn').classList.add('hidden');
+  answered = false;
+
+  const container = document.getElementById('options-container');
+  container.innerHTML = '';
+
+  q.options.forEach((opt, i) => {
+    const div = document.createElement('div');
+    div.className = 'quiz-option flex items-center gap-4 p-4 rounded-xl';
+    div.style.cssText = 'background: rgba(255,255,255,0.03); border: 1.5px solid rgba(255,255,255,0.08);';
+    div.dataset.index = i;
+    div.innerHTML = `
+      <span class="w-8 h-8 rounded-lg flex items-center justify-center text-xs font-bold mono flex-shrink-0"
+        style="background: rgba(99,182,255,0.1); color: #63b6ff;">${String.fromCharCode(65 + i)}</span>
+      <span class="text-sm md:text-base" style="color: #c8d0de;">${opt}</span>
+    `;
+    div.style.animationDelay = `${i * 0.08}s`;
+    div.classList.add('anim-slide');
+    div.addEventListener('click', () => selectAnswer(i, q.answer));
+    container.appendChild(div);
+  });
+}
+
+function selectAnswer(selected, correct) {
+  if (answered) return;
+  answered = true;
+
+  const options = document.querySelectorAll('.quiz-option');
+  options.forEach((opt, i) => {
+    opt.style.cursor = 'default';
+    if (i === correct) {
+      opt.classList.add('correct-answer');
+      opt.querySelector('span:first-child').style.background = 'rgba(34,197,94,0.25)';
+      opt.querySelector('span:first-child').style.color = '#22c55e';
+    }
+    if (i === selected && selected !== correct) {
+      opt.classList.add('wrong-answer');
+      opt.querySelector('span:first-child').style.background = 'rgba(239,68,68,0.25)';
+      opt.querySelector('span:first-child').style.color = '#ef4444';
+    }
+  });
+
+  if (selected === correct) score++;
+
+  const btn = document.getElementById('next-btn');
+  const isLast = currentQuestionIndex >= shuffledQuestions.length - 1;
+  btn.textContent = isLast ? 'See Results →' : 'Next Question →';
+  btn.classList.remove('hidden');
+}
+
+async function nextQuestion() {
+  if (currentQuestionIndex < shuffledQuestions.length - 1) {
+    currentQuestionIndex++;
+    renderQuestion();
+  } else {
+    await finishQuiz();
+  }
+}
+
+async function finishQuiz() {
+  const total = shuffledQuestions.length;
+  const pct = Math.round((score / total) * 100);
+
+  document.getElementById('quiz-progress').style.width = '100%';
+
+  // Save result
+  if (quizHistory.length < 999) {
+    const result = await window.dataSdk.create({
+      quiz_id: Date.now().toString(),
+      level: currentLevel,
+      score: score,
+      total: total,
+      percentage: pct,
+      completed_at: new Date().toISOString()
+    });
+    if (!result.isOk) {
+      showToast('Could not save result', '#ef4444');
+    }
+  } else {
+    showToast('Storage limit reached', '#eab308');
+  }
+
+  // Show results
+  showScreen('result-screen');
+
+  let emoji, title, subtitle;
+  if (pct >= 90) { emoji = '🏆'; title = 'Outstanding!'; subtitle = 'You truly mastered this level.'; }
+  else if (pct >= 70) { emoji = '🌟'; title = 'Great Job!'; subtitle = 'Strong performance. Keep it up!'; }
+  else if (pct >= 50) { emoji = '💪'; title = 'Good Effort!'; subtitle = 'You\'re on the right track.'; }
+  else { emoji = '📚'; title = 'Keep Learning!'; subtitle = 'Review the topics and try again.'; }
+
+  document.getElementById('result-emoji').textContent = emoji;
+  document.getElementById('result-title').textContent = title;
+  document.getElementById('result-subtitle').textContent = subtitle;
+  document.getElementById('result-score').textContent = `${pct}%`;
+  document.getElementById('result-correct').textContent = score;
+  document.getElementById('result-wrong').textContent = total - score;
+
+  const cfg = window.elementSdk?.config || defaultConfig;
+  document.getElementById('start-btn-result').textContent = cfg.start_button_text || defaultConfig.start_button_text;
+}
+
+function goHome() {
+  showScreen('home-screen');
+  updateStats();
+}
+
+// ============ STATS & HISTORY ============
+function updateStats() {
+  const total = quizHistory.length;
+  document.getElementById('stat-quizzes').textContent = total;
+  if (total > 0) {
+    const avg = Math.round(quizHistory.reduce((s, h) => s + h.percentage, 0) / total);
+    const best = Math.max(...quizHistory.map(h => h.percentage));
+    document.getElementById('stat-avg').textContent = avg + '%';
+    document.getElementById('stat-best').textContent = best + '%';
+  } else {
+    document.getElementById('stat-avg').textContent = '0%';
+    document.getElementById('stat-best').textContent = '0%';
+  }
+  renderHistory();
+}
+
+function renderHistory() {
+  const section = document.getElementById('history-section');
+  const list = document.getElementById('history-list');
+
+  if (quizHistory.length === 0) {
+    section.classList.add('hidden');
+    return;
+  }
+
+  section.classList.remove('hidden');
+  const sorted = [...quizHistory].sort((a, b) => new Date(b.completed_at) - new Date(a.completed_at)).slice(0, 5);
+
+  // Selective DOM update
+  const existing = new Map([...list.children].map(el => [el.dataset.id, el]));
+  const newIds = new Set(sorted.map(h => h.__backendId));
+
+  // Remove items not in new data
+  existing.forEach((el, id) => {
+    if (!newIds.has(id)) el.remove();
+  });
+
+  sorted.forEach((h, i) => {
+    const id = h.__backendId;
+    const colors = { basic: '#22c55e', intermediate: '#eab308', advanced: '#ef4444' };
+    const c = colors[h.level] || '#63b6ff';
+    const date = new Date(h.completed_at);
+    const timeStr = date.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) + ' ' + date.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
+
+    if (existing.has(id)) {
+      const el = existing.get(id);
+      el.querySelector('.hist-level').textContent = h.level.charAt(0).toUpperCase() + h.level.slice(1);
+      el.querySelector('.hist-score').textContent = h.percentage + '%';
+      el.querySelector('.hist-detail').textContent = `${h.score}/${h.total} correct`;
+      el.querySelector('.hist-time').textContent = timeStr;
+    } else {
+      const div = document.createElement('div');
+      div.dataset.id = id;
+      div.className = 'flex items-center justify-between p-3 rounded-xl';
+      div.style.cssText = 'background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.06);';
+      div.innerHTML = `
+        <div class="flex items-center gap-3">
+          <span class="hist-level px-2.5 py-1 rounded-lg text-xs font-bold mono" style="background: ${c}18; color: ${c};">${h.level.charAt(0).toUpperCase() + h.level.slice(1)}</span>
+          <div>
+            <div class="hist-score text-sm font-semibold mono" style="color: #e8edf5;">${h.percentage}%</div>
+            <div class="hist-detail text-xs" style="color: #6b7a94;">${h.score}/${h.total} correct</div>
+          </div>
+        </div>
+        <div class="hist-time text-xs mono" style="color: #4a5568;">${timeStr}</div>
+      `;
+      list.appendChild(div);
+    }
+  });
+}
+
+// ============ TOAST ============
+function showToast(msg, color) {
+  const t = document.createElement('div');
+  t.className = 'toast-msg';
+  t.style.background = color || '#63b6ff';
+  t.style.color = '#fff';
+  t.textContent = msg;
+  document.body.appendChild(t);
+  setTimeout(() => t.remove(), 2500);
+}
+
+// ============ APPLY CONFIG TO UI ============
+function applyConfig(config) {
+  const c = config || defaultConfig;
+  const bg = c.background_color || defaultConfig.background_color;
+  const surface = c.surface_color || defaultConfig.surface_color;
+  const text = c.text_color || defaultConfig.text_color;
+  const accent = c.accent_color || defaultConfig.accent_color;
+  const secAccent = c.secondary_accent_color || defaultConfig.secondary_accent_color;
+  const font = c.font_family || defaultConfig.font_family;
+  const baseSize = c.font_size || defaultConfig.font_size;
+
+  // Background
+  document.getElementById('app').style.background = bg;
+  document.querySelectorAll('#home-screen, #quiz-screen, #result-screen').forEach(el => el.style.background = bg);
+
+  // Text
+  document.getElementById('site-title').textContent = c.site_title || defaultConfig.site_title;
+  document.getElementById('site-title').style.color = text;
+  document.getElementById('tagline').textContent = c.tagline || defaultConfig.tagline;
+  document.getElementById('start-btn-result').textContent = c.start_button_text || defaultConfig.start_button_text;
+
+  // Accent colors
+  document.getElementById('stat-quizzes').style.color = accent;
+  document.getElementById('stat-avg').style.color = secAccent;
+  document.getElementById('quiz-progress').style.background = accent;
+  document.getElementById('result-score').style.color = accent;
+
+  // Next button
+  document.getElementById('next-btn').style.background = accent;
+  document.getElementById('next-btn').style.color = bg;
+  document.getElementById('start-btn-result').style.background = accent;
+  document.getElementById('start-btn-result').style.color = bg;
+
+  // Surface color for cards
+  const levelCards = document.querySelectorAll('.level-card');
+  if (levelCards[0]) levelCards[0].style.background = `linear-gradient(135deg, ${surface} 0%, ${bg} 100%)`;
+
+  // Font
+  const fontStack = `${font}, 'Outfit', sans-serif`;
+  document.body.style.fontFamily = fontStack;
+
+  // Font size scaling
+  document.getElementById('site-title').style.fontSize = `${baseSize * 2.8}px`;
+  document.getElementById('tagline').style.fontSize = `${baseSize * 1.15}px`;
+}
+
+// ============ SDK INIT ============
+const dataHandler = {
+  onDataChanged(data) {
+    quizHistory = data;
+    updateStats();
+  }
+};
+
+(async function init() {
+  // Init Element SDK
+  if (window.elementSdk) {
+    window.elementSdk.init({
+      defaultConfig,
+      onConfigChange: async (config) => {
+        applyConfig(config);
+      },
+      mapToCapabilities: (config) => ({
+        recolorables: [
+          {
+            get: () => config.background_color || defaultConfig.background_color,
+            set: (v) => { config.background_color = v; window.elementSdk.setConfig({ background_color: v }); }
+          },
+          {
+            get: () => config.surface_color || defaultConfig.surface_color,
+            set: (v) => { config.surface_color = v; window.elementSdk.setConfig({ surface_color: v }); }
+          },
+          {
+            get: () => config.text_color || defaultConfig.text_color,
+            set: (v) => { config.text_color = v; window.elementSdk.setConfig({ text_color: v }); }
+          },
+          {
+            get: () => config.accent_color || defaultConfig.accent_color,
+            set: (v) => { config.accent_color = v; window.elementSdk.setConfig({ accent_color: v }); }
+          },
+          {
+            get: () => config.secondary_accent_color || defaultConfig.secondary_accent_color,
+            set: (v) => { config.secondary_accent_color = v; window.elementSdk.setConfig({ secondary_accent_color: v }); }
+          }
+        ],
+        borderables: [],
+        fontEditable: {
+          get: () => config.font_family || defaultConfig.font_family,
+          set: (v) => { config.font_family = v; window.elementSdk.setConfig({ font_family: v }); }
+        },
+        fontSizeable: {
+          get: () => config.font_size || defaultConfig.font_size,
+          set: (v) => { config.font_size = v; window.elementSdk.setConfig({ font_size: v }); }
+        }
+      }),
+      mapToEditPanelValues: (config) => new Map([
+        ["site_title", config.site_title || defaultConfig.site_title],
+        ["tagline", config.tagline || defaultConfig.tagline],
+        ["start_button_text", config.start_button_text || defaultConfig.start_button_text]
+      ])
+    });
+  }
+
+  // Init Data SDK
+  const initResult = await window.dataSdk.init(dataHandler);
+  if (!initResult.isOk) {
+    console.error("Data SDK init failed");
+  }
+
+  // Apply defaults
+  applyConfig(defaultConfig);
+  showScreen('home-screen');
+})();
+</script>
+ <script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9cd56e0555534365',t:'MTc3MDk5NzI4NS4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
